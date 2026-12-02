@@ -4,3 +4,5 @@ data/db.json.tmp
 data/signing-key.pem
 .env
 .vercel/
+web/node_modules/
+web/dist/

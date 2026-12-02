@@ -34,7 +34,7 @@ const ALLOWED_UPLOADS = ['image/png', 'image/jpeg', 'application/pdf'];
 
 function createApp(opts = {}) {
   const dataDir = opts.dataDir || process.env.DATA_DIR || path.join(__dirname, 'data');
-  const publicDir = path.join(__dirname, 'public');
+  const publicDir = process.env.PUBLIC_DIR ? path.resolve(__dirname, process.env.PUBLIC_DIR) : path.join(__dirname, 'public');   // web/dist serves the React build
   const roles = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'roles.json'), 'utf8'));
   const tasks = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'tasks.json'), 'utf8'));
   const tasksById = Object.fromEntries(tasks.map(t => [t.id, t]));
