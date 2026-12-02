@@ -135,8 +135,8 @@ function createApp(opts = {}) {
   const bestPerTask = list => { const best = {}; list.forEach(e => { if (!best[e.taskId] || e.score > best[e.taskId].score) best[e.taskId] = e; }); return Object.values(best); };
 
   /* grade + (on a pass) sign and store evidence. Used by the API and by the demo seeder, so demo data goes through the real pipeline. */
-  async function issue(owner, task, answer, studentName, timeSpentSec) {
-    const result = await grade(task, answer, deps);
+  async function issue(owner, task, answer, studentName, timeSpentSec, gradeDeps = deps) {
+    const result = await grade(task, answer, gradeDeps);
     if (result.error) return { error: result.error, status: result.status };
     let evidence = null, note = '';
     if (result.passed) {
@@ -180,6 +180,8 @@ function createApp(opts = {}) {
     const el = coursesLib.eligibility(course, db.evidenceForOwner(owner));
     return { score: graded.score, passed: graded.passed, passMark: coursesLib.PASS_MARK, level: Skills.levelName(graded.score), results: graded.results.map(r => ({ ...r })), evidence, note, eligible: el.ok, missing: el.missing || [] };
   }
+  /* Demo data is graded without the AI: it takes dozens of marks at once, which is slow, uses up the daily quota and times out on serverless hosts. */
+  const offline = { ...deps, offline: true };
   /* a synthetic class for the demo, created once. Its students are fake and never have a login. */
   async function ensureDemoCohort() {
     if (db.data.meta.demoSeeded) return;
@@ -187,7 +189,7 @@ function createApp(opts = {}) {
     for (let i = 0; i < 14; i++) {
       const owner = signer.sha256('demo-class-member-' + i), arche = demo.ARCHETYPES[i % demo.ARCHETYPES.length], rand = demo.rng(1000 + i * 77), name = demo.NAMES[i % demo.NAMES.length] + ' ' + String.fromCharCode(65 + i) + '.';
       cohortLib.CODE_RE.test(DEMO_COHORT) && db.joinCohort(owner, DEMO_COHORT);
-      for (const step of demo.plan(tasks, arche, rand)) await issue(owner, step.task, demo.answerFor(step.task, step.quality), name, 120 + Math.floor(rand() * 500));
+      for (const step of demo.plan(tasks, arche, rand)) await issue(owner, step.task, demo.answerFor(step.task, step.quality), name, 120 + Math.floor(rand() * 500), offline);
     }
     db.save();
   }
@@ -539,7 +541,7 @@ function createApp(opts = {}) {
       await ensureDemoCohort();
       const studentName = 'Amina Yusuf (demo)', picks = [['cart-total-off-by-one', 'good'], ['admin-assignment-bug', 'good'], ['async-foreach', 'good'], ['sql-injection', 'good'], ['merge-conflict', 'good'], ['incident-triage', 'good'], ['safe-average', 'good'], ['fizzbuzz', 'good'], ['slugify', 'poor'], ['slugify', 'good'], ['status-update', 'good'], ['review-password-pr', 'good']];
       const evidence = [];
-      for (const [id, q] of picks) { const out = await issue(owner, tasksById[id], demo.answerFor(tasksById[id], q), studentName, 180 + Math.floor(Math.random() * 300)); if (out.evidence) evidence.push(out.evidence); }
+      for (const [id, q] of picks) { const out = await issue(owner, tasksById[id], demo.answerFor(tasksById[id], q), studentName, 180 + Math.floor(Math.random() * 300), offline); if (out.evidence) evidence.push(out.evidence); }
       db.joinCohort(owner, DEMO_COHORT);
       return send(res, 200, { studentName, evidence: db.evidenceForOwner(owner), cohort: DEMO_COHORT });
     }
