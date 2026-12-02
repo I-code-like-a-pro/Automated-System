@@ -1,20 +1,22 @@
 import { useEffect, useState } from 'react';
-import { classic } from './lib.js';
 import { useStore } from './store.jsx';
 import Skills from './pages/Skills.jsx';
 import Tasks from './pages/Tasks.jsx';
 import Task from './pages/Task.jsx';
 import Verify from './pages/Verify.jsx';
+import { matchSim } from './pages/sim/index.jsx';
+import { matchLearn } from './pages/learn/index.jsx';
+import { matchAccount, useSync } from './pages/account/index.jsx';
 
 const NAV = [
-  ['/#/skills', 'Skill map', 'skills', 'Your skills, proven and suggested'],
+  ['/#/', 'Simulations', 'sim', 'Spend a workday at a company'],
+  ['/#/learn', 'Courses', 'learn', 'Lessons and certificates on any subject'],
   ['/#/tasks', 'Practice tasks', 'tasks', 'Workplace exercises with instant marking'],
+  ['/#/jobs', 'Job match', 'jobs', 'Check a job ad against your skills'],
+  ['/#/skills', 'Skill map', 'skills', 'Your skills, proven and suggested'],
+  ['/#/portfolio', 'Portfolio', 'portfolio', 'Share your signed evidence'],
   ['/verify', 'Verify a credential', 'verify', 'For employers and universities'],
-  [classic('#/'), 'Simulations', 'sim', 'Spend a workday at a company'],
-  [classic('#/learn'), 'Courses', 'learn', 'Lessons and certificates on any subject'],
-  [classic('#/jobs'), 'Job match', 'jobs', 'Check a job ad against your skills'],
-  [classic('#/portfolio'), 'Portfolio', 'portfolio', 'Share your signed evidence'],
-  [classic('#/profile'), 'Profile and backup', 'profile', 'Your data stays on this device'],
+  ['/#/profile', 'Profile and backup', 'profile', 'Your data stays on this device'],
 ];
 
 function useLocation() {
@@ -28,16 +30,22 @@ function useLocation() {
   return where;
 }
 
-function match({ path, hash }) {
+// Which screen to show, and which menu entry it belongs to.
+function route(where) {
+  const { path, hash } = where;
   let m;
-  if ((m = /^\/verify(?:\/([\w-]+))?$/.exec(path))) return { page: 'verify', id: m[1] || '' };
-  if (path.startsWith('/p/')) return { page: 'classic', to: classic('') + '#/portfolio' };
-  if (hash === '' || hash === '#/' || hash === '#/skills') return { page: 'skills' };
-  if (hash === '#/demo') return { page: 'skills', demo: true };
-  if (hash === '#/tasks') return { page: 'tasks' };
-  if ((m = /^#\/task\/([\w-]+)$/.exec(hash))) return { page: 'task', id: m[1] };
-  if (hash === '#/verify') return { page: 'verify', id: '' };
-  return { page: 'classic', to: classic(hash) };
+  if ((m = /^\/verify(?:\/([\w-]+))?$/.exec(path))) return { nav: 'verify', verify: m[1] || '' };
+  const account = matchAccount(where);
+  if (account) return { nav: /^#\/(jobs|pack)$/.test(hash) ? 'jobs' : path.startsWith('/p/') || hash === '#/portfolio' ? 'portfolio' : hash === '#/profile' ? 'profile' : 'cohort', element: account };
+  const sim = matchSim(hash);
+  if (sim) return { nav: 'sim', element: sim };
+  const learn = matchLearn(hash);
+  if (learn) return { nav: 'learn', element: learn };
+  if (hash === '#/verify') return { nav: 'verify', verify: '' };
+  if (hash === '#/demo') return { nav: 'skills', demo: true };
+  if (hash === '#/tasks') return { nav: 'tasks', tasks: true };
+  if ((m = /^#\/task\/([\w-]+)$/.exec(hash))) return { nav: 'tasks', task: m[1] };
+  return { nav: 'skills', skills: true };
 }
 
 function useTheme() {
@@ -52,20 +60,19 @@ function useTheme() {
 
 export default function App() {
   const where = useLocation();
-  const route = match(where);
+  const current = route(where);
   const { ready, tasks } = useStore();
   const [menu, setMenu] = useState(false);
   const toggleTheme = useTheme();
+  useSync();
 
-  useEffect(() => { if (route.page === 'classic') location.replace(route.to); }, [route.page, route.to]);
-
-  // links to "/#/..." from a /verify page need a full path change; React reads the new location on load
   let page = <p className="loading">Loading SkillBridge...</p>;
-  if (route.page !== 'classic' && (ready || tasks.length)) {
-    if (route.page === 'skills') page = <Skills startDemo={route.demo} />;
-    if (route.page === 'tasks') page = <Tasks />;
-    if (route.page === 'task') page = <Task key={route.id} id={route.id} />;
-    if (route.page === 'verify') page = <Verify key={route.id} id={route.id} />;
+  if (ready || tasks.length) {
+    if (current.element) page = current.element;
+    else if (current.verify !== undefined) page = <Verify key={current.verify} id={current.verify} />;
+    else if (current.tasks) page = <Tasks />;
+    else if (current.task) page = <Task key={current.task} id={current.task} />;
+    else page = <Skills startDemo={current.demo} />;
   }
 
   return (
@@ -74,7 +81,7 @@ export default function App() {
       <header className="top">
         <div className="top-in">
           <button className="icon" type="button" aria-label="Open menu" onClick={() => setMenu(true)}>☰</button>
-          <a className="logo" href="/#/skills" aria-label="SkillBridge home">skillbridge</a>
+          <a className="logo" href="/#/" aria-label="SkillBridge home">skillbridge</a>
           <span className="spacer" />
           <button className="icon" type="button" aria-label="Switch light or dark" onClick={toggleTheme}>◐</button>
         </div>
@@ -87,7 +94,7 @@ export default function App() {
               <button className="icon" type="button" aria-label="Close menu" onClick={() => setMenu(false)}>✕</button>
             </div>
             {NAV.map(([href, label, key, sub]) => (
-              <a key={key} className={'item' + (key === route.page ? ' on' : '')} href={href} onClick={() => setMenu(false)}>
+              <a key={key} className={'item' + (key === current.nav ? ' on' : '')} href={href} aria-current={key === current.nav ? 'page' : undefined} onClick={() => setMenu(false)}>
                 <span><b>{label}</b><small className="muted">{sub}</small></span>
               </a>
             ))}
@@ -97,7 +104,7 @@ export default function App() {
       )}
       <main id="app">{page}</main>
       <footer className="foot">
-        <p>SkillBridge certificates and evidence are signed, so anyone can check they are genuine and unaltered. They do not prove who did the work or that it was done unaided, and they are not accredited qualifications.</p>
+        <p>SkillBridge certificates and evidence are signed, so anyone can check they are genuine and unaltered. They do not prove who did the work or that it was done unaided, and they are not accredited qualifications. Your profile and progress stay in this browser; only signed evidence, simulation and certificate records, and an optional public portfolio are kept on the server.</p>
       </footer>
     </>
   );

@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Share, Verifier, api, classic, fmtDate, isNetworkError } from '../lib.js';
+import { Share, Verifier, api, fmtDate, isNetworkError } from '../lib.js';
 import { useStore } from '../store.jsx';
 import { Rubric, SkillChips } from '../components.jsx';
+import { LearnCertificate } from './learn/index.jsx';
 
 const SCORE_NOTE = { ai: 'Assessed by AI against a published rubric.', rubric: 'Assessed by automatic checklist against a published rubric.', auto: 'Graded automatically (answer key or hidden tests).' };
 
 function Record({ record: e, valid }) {
-  if (e.kind === 'certificate') {
-    return <div className="card"><h2>Certificate</h2><p><b>{e.studentName}</b> · issued {fmtDate(e.issuedAt)}</p><p>{e.statement}</p><p><a href={classic('') + '#/'}>Certificate details are still shown by the original app.</a></p></div>;
-  }
+  if (e.kind === 'certificate') return <LearnCertificate record={e} valid={valid} />;
   return (
     <div className="card">
       <h2>{e.taskTitle}</h2>

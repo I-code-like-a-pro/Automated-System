@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { TYPE_LABEL, classic } from '../lib.js';
+import { TYPE_LABEL } from '../lib.js';
 import { useProgress, useStore } from '../store.jsx';
 import { TaskCard } from '../components.jsx';
+import { GeneratorPanel } from './account/index.jsx';
 
 export default function Tasks() {
-  const { tasks, health } = useStore();
+  const { tasks } = useStore();
   const { role, best } = useProgress();
   const [skill, setSkill] = useState('');
   const [type, setType] = useState('');
@@ -15,7 +16,7 @@ export default function Tasks() {
     <>
       <h1>Practice like it is your first week</h1>
       <p className="dim">Each task comes as a brief from a colleague. Passing one (60% or more) earns signed evidence for your portfolio. No time limit, and you can retry.</p>
-      {health.ai && <div className="card"><p className="small dim">Want a brand-new task written by AI? That tool is still in the <a href={classic('#/tasks')}>original app</a>.</p></div>}
+      <GeneratorPanel />
       <div className="card">
         <div className="chips" role="group" aria-label="Filter by skill">
           {[{ id: '', name: 'All skills' }, ...role.skills].map(s => <button type="button" key={s.id} className="chip btnish" aria-pressed={skill === s.id} onClick={() => setSkill(s.id)}>{s.name}</button>)}

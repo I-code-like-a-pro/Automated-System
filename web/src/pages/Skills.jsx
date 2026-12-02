@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Sk, api, classic, db, isNetworkError, plural } from '../lib.js';
+import { Sk, api, db, isNetworkError, plural } from '../lib.js';
 import { useProgress, useStore } from '../store.jsx';
 import { SkillMap, TaskCard } from '../components.jsx';
+import { RestoreCard } from './account/index.jsx';
 
 const DEMO_COURSEWORK = 'Data Structures and Algorithms\nSoftware Engineering group project\nGit and GitHub workshop\nUniversity hackathon team\nWeb Security elective';
 
@@ -69,6 +70,7 @@ function Onboard({ demo }) {
         </div>
         <div className="row"><button type="submit">Show me my skill gaps</button></div>
       </form>
+      <RestoreCard />
     </>
   );
 }
@@ -95,10 +97,10 @@ function Dashboard() {
           <h3 style={{ marginTop: 0 }}>You are viewing a demo student</h3>
           <p className="small dim">Everything here is real: the tasks were graded and the evidence is cryptographically signed.</p>
           <div className="row" style={{ marginTop: 0 }}>
-            <a className="btn alt" href={classic('#/jobs')}>1. Check a job ad</a>
-            <a className="btn alt" href={classic('#/portfolio')}>2. Share the portfolio</a>
+            <a className="btn alt" href="#/jobs">1. Check a job ad</a>
+            <a className="btn alt" href="#/portfolio">2. Share the portfolio</a>
             <a className="btn alt" href="/verify">3. Verify as an employer</a>
-            <a className="btn alt" href={classic('#/cohort/' + demo.cohort)}>4. Class dashboard</a>
+            <a className="btn alt" href={'#/cohort/' + demo.cohort}>4. Class dashboard</a>
             <button className="danger" type="button" onClick={exitDemo}>Exit demo</button>
           </div>
         </div>

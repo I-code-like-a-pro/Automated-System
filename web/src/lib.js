@@ -17,7 +17,6 @@ export const pct = n => Math.max(0, Math.min(100, Math.round(n)));
 export const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 export const stars = n => '●'.repeat(n) + '○'.repeat(3 - n);
 export const TYPE_LABEL = { mcq: 'Debug it', scenario: 'Decisions', code: 'Write code', written: 'Write it up' };
-export const classic = hash => '/classic.html' + hash; // screens that still live in the original app
 
 export function runLocal(code, fn, tests) {
   return new Promise(resolve => {
